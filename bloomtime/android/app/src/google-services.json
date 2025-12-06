@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1083603719533",
+    "project_id": "bloomtime-69208",
+    "storage_bucket": "bloomtime-69208.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1083603719533:android:e63c452d4074c3ccc93664",
+        "android_client_info": {
+          "package_name": "com.example.bloomtime"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1083603719533-6p9umq934cuvq8evddica6ohlqn7ki73.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.bloomtime",
+            "certificate_hash": "73189cd350808df300b5404cbead0189019582c3"
+          }
+        },
+        {
+          "client_id": "1083603719533-bodl63kkk3n8gcgib1n1t0af9lkvqhib.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCob2lQrGwErf4hxWhT5jdxXFelDABwOKQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1083603719533-bodl63kkk3n8gcgib1n1t0af9lkvqhib.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

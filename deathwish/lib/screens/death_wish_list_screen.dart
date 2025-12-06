@@ -61,7 +61,9 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                 _buildHeader(),
                 if (!_isPro && _isOwner) _buildProBanner(),
                 Expanded(
-                  child: SingleChildScrollView(
+                   child: ScrollConfiguration(
+  behavior: const ScrollBehavior().copyWith(overscroll: false),
+          child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,6 +74,7 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                       ],
                     ),
                   ),
+                  )
                 ),
               ],
             ),
@@ -219,16 +222,48 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.favorite, color: AppColors.primary),
-              SizedBox(width: 8),
-              Expanded(
+              const Icon(Icons.favorite, color: AppColors.primary),
+              const SizedBox(width: 8),
+              const Expanded(
                 child: Text(
                   'Death Wishes',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 ),
               ),
+              if (_isOwner)
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _isSelectionMode = !_isSelectionMode;
+                          _selectedWishes.clear();
+                        });
+                      },
+                      icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist, color: AppColors.primary),
+                      label: Text(_isSelectionMode ? 'Cancel' : 'Select', style: const TextStyle(color: AppColors.primary)),
+                    ),
+                    if (_isSelectionMode)
+                      TextButton.icon(
+                        onPressed: _selectedWishes.isEmpty ? null : () {
+                          setState(() {
+                            for (int id in _selectedWishes) {
+                              final wishIndex = _deathWishes.indexWhere((w) => w['id'] == id);
+                              if (wishIndex != -1) {
+                                _deathWishes[wishIndex]['completed'] = !_deathWishes[wishIndex]['completed'];
+                              }
+                            }
+                            _selectedWishes.clear();
+                            _isSelectionMode = false;
+                          });
+                        },
+                        icon: const Icon(Icons.check, color: AppColors.success),
+                        label: Text('Toggle (${_selectedWishes.length})', style: const TextStyle(color: AppColors.success)),
+                      ),
+                  ],
+                ),
             ],
           ),
           if (_isSelectionMode && _selectedWishes.isNotEmpty) ...[
@@ -322,17 +357,6 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                         });
                       },
                     ),
-                    if (index == 0 && _deathWishes.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: () {
-                          setState(() {
-                            _isSelectionMode = !_isSelectionMode;
-                            _selectedWishes.clear();
-                          });
-                        },
-                        icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist, color: AppColors.primary),
-                        label: Text(_isSelectionMode ? 'Cancel' : 'Select', style: const TextStyle(color: AppColors.primary)),
-                      ),
                   ],
                 ],
               ),

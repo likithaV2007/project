@@ -110,6 +110,16 @@ class _BucketListScreenState extends State<BucketListScreen>
               ),
             ),
           ),
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _isSelectionMode = !_isSelectionMode;
+                _selectedItems.clear();
+              });
+            },
+            icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist, color: AppColors.textOnGradient),
+            label: Text(_isSelectionMode ? 'Cancel' : 'Select', style: const TextStyle(color: AppColors.textOnGradient)),
+          ),
           IconButton(
             icon: Icon(_isPro ? Icons.star : Icons.star_border, color: Colors.amber),
             onPressed: _showProDialog,
@@ -267,7 +277,7 @@ class _BucketListScreenState extends State<BucketListScreen>
                         _progressController.forward();
                       },
                       activeColor: AppColors.info,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      shape: const CircleBorder(),
                     ),
               title: GestureDetector(
                 onTap: _isSelectionMode ? () {

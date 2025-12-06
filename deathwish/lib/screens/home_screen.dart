@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'wish_screen.dart';
 import 'profile_screen.dart';
-import 'friends_screen.dart';
 import '../utils/app_colors.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -119,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen>
       floatingActionButton: Container(
         decoration: BoxDecoration(
           gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(25),
           boxShadow: [
             BoxShadow(
               color: AppColors.primary.withOpacity(0.3),
@@ -128,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ],
         ),
-        child: FloatingActionButton(
+        child: FloatingActionButton.extended(
           onPressed: () {
             Navigator.push(
               context,
@@ -148,9 +147,17 @@ class _HomeScreenState extends State<HomeScreen>
           },
           backgroundColor: Colors.transparent,
           elevation: 0,
-          child: const Icon(Icons.add, color: AppColors.textOnGradient, size: 28),
+          icon: const Icon(Icons.sentiment_satisfied, color: AppColors.textOnGradient, size: 24),
+          label: const Text(
+            'Add your wish',
+            style: TextStyle(
+              color: AppColors.textOnGradient,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 
@@ -209,15 +216,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
             ],
           ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const FriendsScreen()),
-              );
-            },
-            icon: const Icon(Icons.people, color: AppColors.textOnGradient),
-          ),
+
           IconButton(
             onPressed: () {
               Navigator.push(
@@ -309,7 +308,7 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                           child: Icon(
                             bucketList['avatar'],
-                            color: AppColors.textPrimary,
+                            color: Colors.white,
                             size: 24,
                           ),
                         ),
@@ -345,7 +344,7 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                           child: const Icon(
                             Icons.arrow_forward_ios,
-                            color: AppColors.textPrimary,
+                            color: AppColors.textSecondary,
                             size: 16,
                           ),
                         ),
@@ -551,7 +550,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     child: Icon(
                       bucketList['avatar'],
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       size: 20,
                     ),
                   ),
@@ -618,7 +617,7 @@ class _HomeScreenState extends State<HomeScreen>
                   onPressed: () => Navigator.pop(context),
                   child: const Text(
                     'Close',
-                    style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

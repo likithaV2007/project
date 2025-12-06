@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
-import '../services/auth_service.dart';
-
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -12,12 +10,14 @@ class FriendsScreen extends StatefulWidget {
 
 class _FriendsScreenState extends State<FriendsScreen> {
   final _searchController = TextEditingController();
+  final List<Map<String, String>> _sampleUsers = [
+    {'email': 'john@example.com', 'name': 'John Doe'},
+    {'email': 'jane@example.com', 'name': 'Jane Smith'},
+    {'email': 'mike@example.com', 'name': 'Mike Johnson'},
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final publicUsers = AuthService.getPublicUsers();
-    final currentUser = AuthService.currentUser;
-    
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -33,7 +33,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
               controller: _searchController,
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                hintText: 'Search by ID',
+                hintText: 'Search by email',
                 hintStyle: const TextStyle(color: AppColors.textSecondary),
                 prefixIcon: const Icon(Icons.search, color: AppColors.primary),
                 filled: true,
@@ -48,38 +48,31 @@ class _FriendsScreenState extends State<FriendsScreen> {
           ),
           Expanded(
             child: ListView.builder(
-              itemCount: publicUsers.length,
+              itemCount: _sampleUsers.length,
               itemBuilder: (context, index) {
-                final user = publicUsers[index];
-                if (user.id == currentUser?.id) return const SizedBox();
-                
+                final user = _sampleUsers[index];
                 final searchQuery = _searchController.text.toLowerCase();
-                if (searchQuery.isNotEmpty && !user.id.toLowerCase().contains(searchQuery)) {
+                if (searchQuery.isNotEmpty && 
+                    !user['email']!.toLowerCase().contains(searchQuery) &&
+                    !user['name']!.toLowerCase().contains(searchQuery)) {
                   return const SizedBox();
                 }
-                
-                final isAlreadyFriend = currentUser?.friendIds.contains(user.id) ?? false;
                 
                 return ListTile(
                   leading: CircleAvatar(
                     backgroundColor: AppColors.primary,
-                    child: Text(user.id[0].toUpperCase()),
+                    child: Text(user['name']![0].toUpperCase()),
                   ),
-                  title: Text(user.id, style: const TextStyle(color: Colors.white)),
-                  subtitle: const Text('Public Account', style: TextStyle(color: AppColors.textSecondary)),
-                  trailing: isAlreadyFriend
-                      ? const Icon(Icons.check, color: Colors.green)
-                      : IconButton(
-                          icon: const Icon(Icons.person_add, color: AppColors.primary),
-                          onPressed: () {
-                            if (AuthService.addFriend(user.id)) {
-                              setState(() {});
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Added ${user.id} as friend')),
-                              );
-                            }
-                          },
-                        ),
+                  title: Text(user['name']!, style: const TextStyle(color: AppColors.textPrimary)),
+                  subtitle: Text(user['email']!, style: const TextStyle(color: AppColors.textSecondary)),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.person_add, color: AppColors.primary),
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Added ${user['name']} as friend')),
+                      );
+                    },
+                  ),
                 );
               },
             ),

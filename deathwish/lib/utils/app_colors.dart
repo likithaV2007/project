@@ -10,8 +10,8 @@ class AppColors {
   static const Color surfaceLight = Color(0xFF3A3A3A);
   static const Color surfaceDark = Color(0xFF0F0F0F);
   
-  static const Color textPrimary = Color(0xFF2D2D2D);
-  static const Color textSecondary = Color(0xFF5A5A5A);
+  static const Color textPrimary = Color.fromARGB(255, 32, 30, 30);
+  static const Color textSecondary = Color.fromARGB(255, 32, 31, 31);
   static const Color textHint = Color(0xFF8A8A8A);
   static const Color textOnGradient = Color(0xFFFFFFFF);
   

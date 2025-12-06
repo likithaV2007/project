@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
 import '../utils/app_colors.dart';
-import '../services/auth_service.dart';
+
+import '../services/google_auth_service.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key});
+  final bool isLogin;
+  final bool isGoogle;
+  
+  const AuthScreen({super.key, required this.isLogin, this.isGoogle = false});
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -15,7 +19,7 @@ class _AuthScreenState extends State<AuthScreen>
   final _idController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _isPublic = true;
+
   late AnimationController _slideController;
   late Animation<Offset> _slideAnimation;
 
@@ -43,30 +47,20 @@ class _AuthScreenState extends State<AuthScreen>
   }
 
   void _authenticate() {
-    final id = _idController.text.trim();
-    final password = _passwordController.text.trim();
-    
-    if (id.isEmpty || password.isEmpty) {
-      _showError('Please fill all fields');
+    if (widget.isGoogle) {
+      _authenticateWithGoogle();
+    } else {
+      _authenticateWithCredentials();
+    }
+  }
+
+  void _authenticateWithCredentials() {
+    if (_idController.text.isEmpty || _passwordController.text.isEmpty) {
+      _showError('Please fill in all fields');
       return;
     }
     
-    bool success;
-    if (_isLogin) {
-      success = AuthService.login(id, password);
-      if (!success) {
-        _showError('Invalid ID or password');
-        return;
-      }
-    } else {
-      success = AuthService.createAccount(id, password, _isPublic);
-      if (!success) {
-        _showError('ID already exists');
-        return;
-      }
-      AuthService.login(id, password);
-    }
-    
+    // Simulate authentication
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
@@ -85,236 +79,200 @@ class _AuthScreenState extends State<AuthScreen>
     );
   }
   
+
+  
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 
-  void _authenticateWithGoogle() {
-    Navigator.pushReplacement(
-      context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(1.0, 0.0),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          );
-        },
-        transitionDuration: const Duration(milliseconds: 600),
-      ),
-    );
+  void _authenticateWithGoogle() async {
+    try {
+      final success = await GoogleAuthService.signInWithGoogle();
+      if (success && mounted) {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(1.0, 0.0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              );
+            },
+            transitionDuration: const Duration(milliseconds: 600),
+          ),
+        );
+      } else if (mounted) {
+        _showError('Google Sign-In failed. Please try again.');
+      }
+    } catch (e) {
+      if (mounted) {
+        _showError('Authentication error: ${e.toString()}');
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ScrollConfiguration(
-                      behavior: const ScrollBehavior().copyWith(overscroll: false),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(16),
-                        child: 
-      Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
         child: SafeArea(
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Hero(
-                    tag: 'logo',
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: AppColors.primaryGradient,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withOpacity(0.3),
-                            blurRadius: 15,
-                            spreadRadius: 3,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.favorite,
-                        size: 40,
-                        color: AppColors.textOnGradient,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  Text(
-                    _isLogin ? 'Welcome Back' : 'Create Account',
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textOnGradient,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    _isLogin ? 'Sign in to continue' : 'Join the community',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: AppColors.textOnGradient,
-                    ),                  ),
-                  const SizedBox(height: 50),
-                  _buildTextField(
-                    controller: _idController,
-                    label: 'User ID',
-                    icon: Icons.person_outline,
-                  ),
-                  const SizedBox(height: 20),
-                  _buildTextField(
-                    controller: _passwordController,
-                    label: 'Password',
-                    icon: Icons.lock_outline,
-                    obscureText: _obscurePassword,
-                    isPassword: true,
-                  ),
-                  if (!_isLogin) ...[
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.visibility, color: AppColors.primary),
-                          const SizedBox(width: 12),
-                          Text('Public Account', style: TextStyle(color: Colors.white)),
-                          const Spacer(),
-                          Switch(
-                            value: _isPublic,
-                            onChanged: (value) => setState(() => _isPublic = value),
-                            activeColor: AppColors.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 40),
-                  Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: _authenticate,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: AppColors.borderColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Text(
-                        _isLogin ? 'Sign In' : 'Create Account',
-                        style: const TextStyle(
-                          color: AppColors.textOnGradient,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text("OR", style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: _authenticateWithGoogle,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: AppColors.borderColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: const BoxDecoration(
-                              image: DecorationImage(
-                                image: NetworkImage('https://developers.google.com/identity/images/g-logo.png'),
-                                fit: BoxFit.contain,
-                              ),
+          child: SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: MediaQuery.of(context).size.height - 
+                          MediaQuery.of(context).padding.top - 
+                          MediaQuery.of(context).padding.bottom,
+              ),
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (!widget.isGoogle) ...[
+                        Hero(
+                          tag: 'logo',
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: AppColors.primaryGradient,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withOpacity(0.3),
+                                  blurRadius: 15,
+                                  spreadRadius: 3,
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          const Text(
-                            'Sign in with Google',
-                            style: TextStyle(
+                            child: const Icon(
+                              Icons.favorite,
+                              size: 40,
                               color: AppColors.textOnGradient,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _isLogin = !_isLogin;
-                      });
-                    },
-                    child: RichText(
-                      text: TextSpan(
-                        text: _isLogin ? "Don't have an account? " : "Already have an account? ",
-                        style: const TextStyle(color: AppColors.textSecondary),
-                        children: [
-                          TextSpan(
-                            text: _isLogin ? 'Sign Up' : 'Sign In',
-                            style: const TextStyle(
-                              color: AppColors.primary,
+                        ),
+                        const SizedBox(height: 30),
+                        Text(
+                          widget.isLogin ? 'Welcome Back' : 'Create Account',
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textOnGradient,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          widget.isLogin ? 'Sign in to continue' : 'Join the community',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: AppColors.textOnGradient,
+                          ),
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 60),
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: const BoxDecoration(
+                            image: DecorationImage(
+                              image: NetworkImage('https://developers.google.com/identity/images/g-logo.png'),
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 30),
+                        const Text(
+                          'Google Sign In',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textOnGradient,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Continue with your Google account',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: AppColors.textOnGradient,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 50),
+                      if (!widget.isGoogle) ...[
+                        _buildTextField(
+                          controller: _idController,
+                          label: 'User ID',
+                          icon: Icons.person_outline,
+                        ),
+                        const SizedBox(height: 20),
+                        _buildTextField(
+                          controller: _passwordController,
+                          label: 'Password',
+                          icon: Icons.lock_outline,
+                          obscureText: _obscurePassword,
+                          isPassword: true,
+                        ),
+                       
+                      ],
+                      const SizedBox(height: 40),
+                      Container(
+                        width: double.infinity,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          gradient: widget.isGoogle ? null : AppColors.primaryGradient,
+                          color: widget.isGoogle ? Colors.white : null,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: widget.isGoogle ? Colors.black.withOpacity(0.1) : AppColors.primary.withOpacity(0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: _authenticate,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: Text(
+                            widget.isGoogle ? 'Continue with Google' : (widget.isLogin ? 'Sign In' : 'Create Account'),
+                            style: TextStyle(
+                              color: widget.isGoogle ? Colors.black87 : AppColors.textOnGradient,
+                              fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 20),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text(
+                          'Back to options',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

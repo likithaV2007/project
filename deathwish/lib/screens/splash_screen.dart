@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'auth_screen.dart';
+import 'auth_choice_screen.dart';
+import 'home_screen.dart';
 import '../utils/app_colors.dart';
+import '../services/google_auth_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -49,10 +51,12 @@ class _SplashScreenState extends State<SplashScreen>
   _navigateToAuth() async {
     await Future.delayed(const Duration(seconds: 3));
     if (mounted) {
+      final isLoggedIn = await GoogleAuthService.checkAutoLogin();
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) => const AuthScreen(),
+          pageBuilder: (context, animation, secondaryAnimation) => 
+              isLoggedIn ? const HomeScreen() : const AuthChoiceScreen(),
           transitionsBuilder: (context, animation, secondaryAnimation, child) {
             return FadeTransition(opacity: animation, child: child);
           },
@@ -124,7 +128,7 @@ class _SplashScreenState extends State<SplashScreen>
                         'Live your dreams',
                         style: TextStyle(
                           fontSize: 18,
-                          color: AppColors.primary,
+                          color: AppColors.textOnGradient,
                           fontWeight: FontWeight.w300,
                         ),
                       ),
