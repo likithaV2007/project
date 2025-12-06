@@ -114,10 +114,6 @@ class _BucketListScreenState extends State<BucketListScreen>
             icon: Icon(_isPro ? Icons.star : Icons.star_border, color: Colors.amber),
             onPressed: _showProDialog,
           ),
-          IconButton(
-            icon: const Icon(Icons.share, color: AppColors.textOnGradient),
-            onPressed: _shareBucketList,
-          ),
         ],
       ),
     );
@@ -313,17 +309,6 @@ class _BucketListScreenState extends State<BucketListScreen>
                       _progressController.forward();
                     },
                   ),
-                  if (index == 0 && _bucketList.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _isSelectionMode = !_isSelectionMode;
-                          _selectedItems.clear();
-                        });
-                      },
-                      icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist, color: AppColors.primary),
-                      label: Text(_isSelectionMode ? 'Cancel' : 'Select', style: const TextStyle(color: AppColors.primary)),
-                    ),
                 ],
               ),
             ),
@@ -454,74 +439,6 @@ class _BucketListScreenState extends State<BucketListScreen>
     _progressController.forward();
   }
 
-  void _shareBucketList() {
-    final completedCount = _bucketList.where((item) => item['completed']).length;
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: AppColors.surfaceGradient,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.share, color: AppColors.info, size: 48),
-              const SizedBox(height: 16),
-              const Text(
-                'Share Bucket List',
-                style: TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Progress: $completedCount/${_bucketList.length} completed',
-                style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
-              ),
-              const SizedBox(height: 16),
-              LinearProgressIndicator(
-                value: _completionRate,
-                backgroundColor: AppColors.textSecondary.withOpacity(0.2),
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.info),
-                minHeight: 8,
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Close', style: TextStyle(color: AppColors.textSecondary)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [AppColors.info, AppColors.secondary]),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: TextButton(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Bucket list shared!')),
-                          );
-                        },
-                        child: const Text('Share', style: TextStyle(color: AppColors.textOnGradient)),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   void _showProDialog() {
     showDialog(

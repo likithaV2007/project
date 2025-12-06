@@ -14,7 +14,6 @@ class _AuthScreenState extends State<AuthScreen>
     with TickerProviderStateMixin {
   final _idController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isLogin = true;
   bool _obscurePassword = true;
   bool _isPublic = true;
   late AnimationController _slideController;
@@ -321,8 +320,6 @@ class _AuthScreenState extends State<AuthScreen>
           ),
         ),
       ),
-      )
-      )
     );
   }
 
