@@ -1,9 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'user_service.dart';
+import 'fcm_service.dart';
 
 class AuthService {
   final _userService = UserService();
+  final _fcmService = FCMService();
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
 
@@ -14,6 +16,12 @@ class AuthService {
     final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
     if (googleUser == null) return null;
 
+    final role = await _userService.getUserRoleByEmail(googleUser.email);
+    if (role == null || !['admin', 'parent', 'driver'].contains(role)) {
+      await _googleSignIn.signOut();
+      throw Exception('User role not specified');
+    }
+
     final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
     final credential = GoogleAuthProvider.credential(
       accessToken: googleAuth.accessToken,
@@ -21,15 +29,20 @@ class AuthService {
     );
 
     final userCredential = await _auth.signInWithCredential(credential);
-    if (userCredential.user != null) {
-      await _userService.createOrUpdateUser(userCredential.user!);
-    }
+    final fcmToken = await _fcmService.getFCMToken();
+    await _userService.createOrUpdateUser(userCredential.user!, fcmToken: fcmToken);
     return userCredential;
   }
 
   Future<UserCredential> signInWithEmail(String email, String password) async {
+    final role = await _userService.getUserRoleByEmail(email);
+    if (role == null || !['admin', 'parent', 'driver'].contains(role)) {
+      throw Exception('User role not specified');
+    }
+    
     final userCredential = await _auth.signInWithEmailAndPassword(email: email, password: password);
-    await _userService.createOrUpdateUser(userCredential.user!);
+    final fcmToken = await _fcmService.getFCMToken();
+    await _userService.createOrUpdateUser(userCredential.user!, fcmToken: fcmToken);
     return userCredential;
   }
 

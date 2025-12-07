@@ -1,15 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'services/auth_service.dart';
 import 'services/user_service.dart';
+import 'services/fcm_service.dart';
 import 'pages/login_page.dart';
 import 'pages/driver_home_page.dart';
 import 'pages/admin_home_page.dart';
 import 'pages/parent_home_page.dart';
 
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  print('Background message: ${message.messageId}');
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  
+  final fcmService = FCMService();
+  await fcmService.initialize();
+  
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    print('📩 Notification: ${message.notification?.title} - ${message.notification?.body}');
+    fcmService.showLocalNotification(message);
+  });
+  
   runApp(const MyApp());
 }
 

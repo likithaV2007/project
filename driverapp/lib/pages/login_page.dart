@@ -28,6 +28,8 @@ class _LoginPageState extends State<LoginPage> {
           errorMessage = 'Email is incorrect';
         } else if (e.toString().contains('wrong-password') || e.toString().contains('invalid-credential')) {
           errorMessage = 'Password is incorrect';
+        } else if (e.toString().contains('User role not specified')) {
+          errorMessage = 'User role not specified. Contact administrator.';
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(errorMessage)),
@@ -44,8 +46,12 @@ class _LoginPageState extends State<LoginPage> {
       await _authService.signInWithGoogle();
     } catch (e) {
       if (mounted) {
+        String errorMessage = 'Sign in failed';
+        if (e.toString().contains('User role not specified')) {
+          errorMessage = 'User role not specified. Contact administrator.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sign in failed: $e')),
+          SnackBar(content: Text(errorMessage)),
         );
       }
     } finally {
