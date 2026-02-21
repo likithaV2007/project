@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../utils/app_colors.dart';
+import '../services/wish_sharing_service.dart';
+import '../services/google_auth_service.dart';
+import 'wish_detail_screen.dart';
 
 class DeathWishListScreen extends StatefulWidget {
   const DeathWishListScreen({super.key});
@@ -11,9 +14,9 @@ class DeathWishListScreen extends StatefulWidget {
 class _DeathWishListScreenState extends State<DeathWishListScreen>
     with TickerProviderStateMixin {
   final List<Map<String, dynamic>> _deathWishes = [
-    {'id': 1, 'text': 'Visit the Northern Lights', 'completed': false},
-    {'id': 2, 'text': 'Write a letter to my family', 'completed': true},
-    {'id': 3, 'text': 'Donate to charity', 'completed': false},
+    {'id': 1, 'text': 'Visit the Northern Lights', 'completed': false, 'isFavorite': true},
+    {'id': 2, 'text': 'Write a letter to my family', 'completed': true, 'isFavorite': false},
+    {'id': 3, 'text': 'Donate to charity', 'completed': false, 'isFavorite': false},
   ];
 
   final List<String> _trustedPeople = ['mom@email.com', 'bestfriend@email.com'];
@@ -46,13 +49,70 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
     super.dispose();
   }
 
+  double get _completionRate {
+    if (_deathWishes.isEmpty) return 0.0;
+    final completed = _deathWishes.where((item) => item['completed']).length;
+    return completed / _deathWishes.length;
+  }
+
+  Widget _buildProgressSection() {
+    return Container(
+      margin: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: AppColors.surfaceGradient,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.favorite, color: AppColors.primary),
+              const SizedBox(width: 8),
+              const Text(
+                'Death Wish Progress',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${(_completionRate * 100).toInt()}%',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          LinearProgressIndicator(
+            value: _completionRate,
+            backgroundColor: AppColors.textSecondary.withOpacity(0.2),
+            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+            minHeight: 8,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${_deathWishes.where((item) => item['completed']).length} of ${_deathWishes.length} completed',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
+        color: Colors.black,
         child: SafeArea(
           child: FadeTransition(
             opacity: _fadeAnimation,
@@ -68,9 +128,8 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (_isOwner) _buildTrustedPeopleSection(),
-                        if (_isOwner) const SizedBox(height: 30),
-                        _buildWishesSection(),
+                        if (_isOwner) _buildProgressSection(),
+                if (_isOwner) _buildWishesSection(),
                       ],
                     ),
                   ),
@@ -90,26 +149,17 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
       padding: const EdgeInsets.all(20.0),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios, color: AppColors.textOnGradient),
-          ),
           const SizedBox(width: 8),
-          Expanded(
+          const Expanded(
             child: Text(
-              _isOwner ? 'Death Wish List' : 'Shared Death Wishes',
-              style: const TextStyle(
+              'Death Wish List',
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 color: AppColors.textOnGradient,
               ),
             ),
           ),
-          if (_isOwner)
-            IconButton(
-              icon: Icon(_isPro ? Icons.star : Icons.star_border, color: Colors.amber),
-              onPressed: _showProDialog,
-            ),
         ],
       ),
     );
@@ -145,74 +195,17 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
     );
   }
 
-  Widget _buildTrustedPeopleSection() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: AppColors.surfaceGradient,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.security, color: AppColors.primary),
-              SizedBox(width: 8),
-              Text(
-                'Trusted People',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _trustedPeople.map((email) => Chip(
-              label: Text(email, style: const TextStyle(color: AppColors.textPrimary)),
-              backgroundColor: AppColors.primary.withOpacity(0.2),
-              deleteIcon: const Icon(Icons.close, color: AppColors.textPrimary, size: 18),
-              onDeleted: () {
-                setState(() {
-                  _trustedPeople.remove(email);
-                });
-              },
-            )).toList(),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _emailController,
-                  style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    hintText: 'Add trusted person email',
-                    hintStyle: TextStyle(color: AppColors.textHint),
-                    prefixIcon: Icon(Icons.email, color: AppColors.primary),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: IconButton(
-                  onPressed: _addTrustedPerson,
-                  icon: const Icon(Icons.add, color: AppColors.textOnGradient),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildWishesSection() {
+    final sortedWishes = [..._deathWishes];
+    sortedWishes.sort((a, b) {
+      if (a['completed'] && !b['completed']) return 1;
+      if (!a['completed'] && b['completed']) return -1;
+      if (a['isFavorite'] && !b['isFavorite']) return -1;
+      if (!a['isFavorite'] && b['isFavorite']) return 1;
+      return 0;
+    });
+    
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -232,54 +225,15 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 ),
               ),
-              if (_isOwner)
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _isSelectionMode = !_isSelectionMode;
-                          _selectedWishes.clear();
-                        });
-                      },
-                      icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist, color: AppColors.primary),
-                      label: Text(_isSelectionMode ? 'Cancel' : 'Select', style: const TextStyle(color: AppColors.primary)),
-                    ),
-                    if (_isSelectionMode)
-                      TextButton.icon(
-                        onPressed: _selectedWishes.isEmpty ? null : () {
-                          setState(() {
-                            for (int id in _selectedWishes) {
-                              final wishIndex = _deathWishes.indexWhere((w) => w['id'] == id);
-                              if (wishIndex != -1) {
-                                _deathWishes[wishIndex]['completed'] = !_deathWishes[wishIndex]['completed'];
-                              }
-                            }
-                            _selectedWishes.clear();
-                            _isSelectionMode = false;
-                          });
-                        },
-                        icon: const Icon(Icons.check, color: AppColors.success),
-                        label: Text('Toggle (${_selectedWishes.length})', style: const TextStyle(color: AppColors.success)),
-                      ),
-                  ],
-                ),
+              IconButton(
+                onPressed: _shareList,
+                icon: const Icon(Icons.share, color: AppColors.primary, size: 20),
+                tooltip: 'Share Death Wishes',
+              ),
             ],
           ),
-          if (_isSelectionMode && _selectedWishes.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                TextButton.icon(
-                  onPressed: _deleteSelectedWishes,
-                  icon: const Icon(Icons.delete, color: AppColors.error),
-                  label: Text('Delete (${_selectedWishes.length})', style: const TextStyle(color: AppColors.error)),
-                ),
-              ],
-            ),
-          ],
           const SizedBox(height: 16),
-          ..._deathWishes.asMap().entries.map((entry) {
+          ...sortedWishes.asMap().entries.map((entry) {
             final index = entry.key;
             final wish = entry.value;
             final isSelected = _selectedWishes.contains(wish['id']);
@@ -293,21 +247,7 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
               ),
               child: Row(
                 children: [
-                  if (_isSelectionMode && _isOwner)
-                    Checkbox(
-                      value: isSelected,
-                      onChanged: (value) {
-                        setState(() {
-                          if (value == true) {
-                            _selectedWishes.add(wish['id']);
-                          } else {
-                            _selectedWishes.remove(wish['id']);
-                          }
-                        });
-                      },
-                      activeColor: AppColors.primary,
-                    )
-                  else if (_isOwner)
+                  if (_isOwner)
                     Checkbox(
                       value: wish['completed'],
                       onChanged: (value) {
@@ -316,6 +256,7 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                         });
                       },
                       activeColor: AppColors.primary,
+                      shape: const CircleBorder(),
                     )
                   else
                     Icon(
@@ -325,39 +266,40 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                   const SizedBox(width: 12),
                   Expanded(
                     child: GestureDetector(
-                      onTap: _isSelectionMode && _isOwner ? () {
-                        setState(() {
-                          if (isSelected) {
-                            _selectedWishes.remove(wish['id']);
-                          } else {
-                            _selectedWishes.add(wish['id']);
-                          }
-                        });
-                      } : null,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => WishDetailScreen(
+                              wishTitle: wish['text'],
+                              wishType: 'Death Wish',
+                            ),
+                          ),
+                        );
+                      },
                       child: Text(
                         wish['text'],
                         style: TextStyle(
                           color: wish['completed'] ? AppColors.textSecondary : AppColors.textPrimary,
                           decoration: wish['completed'] ? TextDecoration.lineThrough : null,
+                          decorationColor: wish['completed'] ? AppColors.primary : null,
                           fontSize: 16,
                         ),
                       ),
                     ),
                   ),
-                  if (_isOwner && !_isSelectionMode) ...[
-                    IconButton(
-                      icon: const Icon(Icons.edit, color: AppColors.primary),
-                      onPressed: () => _editWish(index, wish),
+                  IconButton(
+                    onPressed: () {
+                      setState(() {
+                        wish['isFavorite'] = !wish['isFavorite'];
+                      });
+                    },
+                    icon: Icon(
+                      wish['isFavorite'] ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                      size: 20,
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                      onPressed: () {
-                        setState(() {
-                          _deathWishes.removeAt(index);
-                        });
-                      },
-                    ),
-                  ],
+                  ),
                 ],
               ),
             );
@@ -457,7 +399,7 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
                                 _deathWishes[editIndex]['text'] = _wishController.text;
                               } else {
                                 final newId = _deathWishes.isEmpty ? 1 : _deathWishes.map((w) => w['id'] as int).reduce((a, b) => a > b ? a : b) + 1;
-                                _deathWishes.add({'id': newId, 'text': _wishController.text, 'completed': false});
+                                _deathWishes.add({'id': newId, 'text': _wishController.text, 'completed': false, 'isFavorite': false});
                               }
                             });
                             _wishController.clear();
@@ -485,19 +427,6 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
     });
   }
 
-  void _addTrustedPerson() {
-    if (!_isPro && _trustedPeople.length >= 2) {
-      _showProDialog();
-      return;
-    }
-
-    if (_emailController.text.isNotEmpty && !_trustedPeople.contains(_emailController.text)) {
-      setState(() {
-        _trustedPeople.add(_emailController.text);
-      });
-      _emailController.clear();
-    }
-  }
 
   void _showProDialog() {
     showDialog(
@@ -568,4 +497,12 @@ class _DeathWishListScreenState extends State<DeathWishListScreen>
       ),
     );
   }
+
+  void _shareList() {
+    WishSharingService.shareWishList(
+      wishes: _deathWishes,
+      userName: GoogleAuthService.userName ?? 'Anonymous User',
+    );
+  }
+
 }

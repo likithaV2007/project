@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "829353972413",
+    "project_id": "deathwish-35e8d",
+    "storage_bucket": "deathwish-35e8d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:829353972413:android:5995ef459f624b3df45dd4",
+        "android_client_info": {
+          "package_name": "com.example.deathwish"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "829353972413-firo74r9cr3pbp3ehnrde2r7q89gjlpn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.deathwish",
+            "certificate_hash": "6c0271094688071666be3234f1b9333e21b6944f"
+          }
+        },
+        {
+          "client_id": "829353972413-oiccsb40j3506tteqt7pcaohat8kdopq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAc-qGLqRcOs_HTlBZq_GleQh7oLY6C_7s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "829353972413-oiccsb40j3506tteqt7pcaohat8kdopq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

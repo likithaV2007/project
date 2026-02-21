@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.deathwish",
+      "sha256_cert_fingerprints": [
+        "41:89:C1:E9:89:0C:56:27:C9:E6:D1:19:10:D0:82:5D:CD:66:FB:AB:B3:13:32:78:0D:9F:4C:84:46:6D:76:B4"
+      ]
+    }
+  }
+]

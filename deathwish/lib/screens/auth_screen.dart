@@ -121,7 +121,7 @@ class _AuthScreenState extends State<AuthScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        color: Colors.black,
         child: SafeArea(
           child: SingleChildScrollView(
             child: ConstrainedBox(

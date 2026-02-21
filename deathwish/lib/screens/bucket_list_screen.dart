@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../utils/app_colors.dart';
+import 'wish_detail_screen.dart';
+import 'main_navigation_wrapper.dart';
 
 class BucketListScreen extends StatefulWidget {
   const BucketListScreen({super.key});
@@ -11,10 +14,10 @@ class BucketListScreen extends StatefulWidget {
 class _BucketListScreenState extends State<BucketListScreen>
     with TickerProviderStateMixin {
   final List<Map<String, dynamic>> _bucketList = [
-    {'id': 1, 'text': 'Learn to play piano', 'completed': false},
-    {'id': 2, 'text': 'Travel to Paris', 'completed': true},
-    {'id': 3, 'text': 'Run a half marathon', 'completed': false},
-    {'id': 4, 'text': 'Learn a new language', 'completed': false},
+    {'id': 1, 'text': 'Learn to play piano', 'completed': false, 'isFavorite': false},
+    {'id': 2, 'text': 'Travel to Paris', 'completed': true, 'isFavorite': true},
+    {'id': 3, 'text': 'Run a half marathon', 'completed': true, 'isFavorite': false},
+    {'id': 4, 'text': 'Learn a new language', 'completed': true, 'isFavorite': true},
   ];
 
   final _wishController = TextEditingController();
@@ -65,28 +68,34 @@ class _BucketListScreenState extends State<BucketListScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: Column(
-              children: [
-                _buildHeader(),
-                if (!_isPro) _buildProBanner(),
-                _buildProgressSection(),
-                Expanded(
-                  child: _buildBucketListSection(),
-                ),
-              ],
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
+        body: Container(
+          color: Colors.black,
+          child: SafeArea(
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  if (!_isPro) _buildProBanner(),
+                  _buildProgressSection(),
+                  Expanded(
+                    child: _buildBucketListSection(),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
+        floatingActionButton: _buildFloatingActionButton(),
       ),
-      floatingActionButton: _buildFloatingActionButton(),
     );
   }
 
@@ -95,10 +104,6 @@ class _BucketListScreenState extends State<BucketListScreen>
       padding: const EdgeInsets.all(20.0),
       child: Row(
         children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back_ios, color: AppColors.textOnGradient),
-          ),
           const SizedBox(width: 8),
           const Expanded(
             child: Text(
@@ -109,20 +114,6 @@ class _BucketListScreenState extends State<BucketListScreen>
                 color: AppColors.textOnGradient,
               ),
             ),
-          ),
-          TextButton.icon(
-            onPressed: () {
-              setState(() {
-                _isSelectionMode = !_isSelectionMode;
-                _selectedItems.clear();
-              });
-            },
-            icon: Icon(_isSelectionMode ? Icons.close : Icons.checklist, color: AppColors.textOnGradient),
-            label: Text(_isSelectionMode ? 'Cancel' : 'Select', style: const TextStyle(color: AppColors.textOnGradient)),
-          ),
-          IconButton(
-            icon: Icon(_isPro ? Icons.star : Icons.star_border, color: Colors.amber),
-            onPressed: _showProDialog,
           ),
         ],
       ),
@@ -182,6 +173,11 @@ class _BucketListScreenState extends State<BucketListScreen>
                 ),
               ),
               const Spacer(),
+              IconButton(
+                onPressed: _shareList,
+                icon: const Icon(Icons.share, color: AppColors.info, size: 20),
+                tooltip: 'Share Bucket List',
+              ),
               Text(
                 '${(_completionRate * 100).toInt()}%',
                 style: const TextStyle(
@@ -230,12 +226,21 @@ class _BucketListScreenState extends State<BucketListScreen>
   }
 
   Widget _buildBucketListSection() {
+    final sortedList = [..._bucketList];
+    sortedList.sort((a, b) {
+      if (a['completed'] && !b['completed']) return 1;
+      if (!a['completed'] && b['completed']) return -1;
+      if (a['isFavorite'] && !b['isFavorite']) return -1;
+      if (!a['isFavorite'] && b['isFavorite']) return 1;
+      return 0;
+    });
+    
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: ListView.builder(
-        itemCount: _bucketList.length,
+        itemCount: sortedList.length,
         itemBuilder: (context, index) {
-          final item = _bucketList[index];
+          final item = sortedList[index];
           final isSelected = _selectedItems.contains(item['id']);
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
@@ -253,73 +258,68 @@ class _BucketListScreenState extends State<BucketListScreen>
             ),
             child: ListTile(
               contentPadding: const EdgeInsets.all(16),
-              leading: _isSelectionMode
-                  ? Checkbox(
-                      value: isSelected,
-                      onChanged: (value) {
-                        setState(() {
-                          if (value == true) {
-                            _selectedItems.add(item['id']);
-                          } else {
-                            _selectedItems.remove(item['id']);
-                          }
-                        });
-                      },
-                      activeColor: AppColors.primary,
-                    )
-                  : Checkbox(
-                      value: item['completed'],
-                      onChanged: (value) {
-                        setState(() {
-                          item['completed'] = value ?? false;
-                        });
-                        _progressController.reset();
-                        _progressController.forward();
-                      },
-                      activeColor: AppColors.info,
-                      shape: const CircleBorder(),
-                    ),
-              title: GestureDetector(
-                onTap: _isSelectionMode ? () {
+              leading: GestureDetector(
+                onTap: () {
                   setState(() {
-                    if (isSelected) {
-                      _selectedItems.remove(item['id']);
-                    } else {
-                      _selectedItems.add(item['id']);
-                    }
+                    item['completed'] = !item['completed'];
                   });
-                } : null,
+                  _progressController.reset();
+                  _progressController.forward();
+                },
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: item['completed'] ? AppColors.info : AppColors.textSecondary,
+                      width: 2,
+                    ),
+                    color: item['completed'] ? AppColors.info : Colors.transparent,
+                  ),
+                  child: item['completed']
+                      ? const Icon(
+                          Icons.check,
+                          color: Colors.white,
+                          size: 16,
+                        )
+                      : null,
+                ),
+              ),
+              title: GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => WishDetailScreen(
+                        wishTitle: item['text'],
+                        wishType: 'Bucket List',
+                      ),
+                    ),
+                  );
+                },
                 child: Text(
                   item['text'],
                   style: TextStyle(
                     color: item['completed'] ? AppColors.textSecondary : AppColors.textPrimary,
                     decoration: item['completed'] ? TextDecoration.lineThrough : null,
+                    decorationColor: item['completed'] ? AppColors.primary : null,
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
-              trailing: _isSelectionMode ? null : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (item['completed'])
-                    const Icon(Icons.check_circle, color: AppColors.success, size: 20),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.edit, color: AppColors.primary),
-                    onPressed: () => _editBucketItem(index, item),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                    onPressed: () {
-                      setState(() {
-                        _bucketList.removeAt(index);
-                      });
-                      _progressController.reset();
-                      _progressController.forward();
-                    },
-                  ),
-                ],
+              trailing: IconButton(
+                onPressed: () {
+                  setState(() {
+                    item['isFavorite'] = !item['isFavorite'];
+                  });
+                },
+                icon: Icon(
+                  item['isFavorite'] ? Icons.star : Icons.star_border,
+                  color: Colors.amber,
+                  size: 20,
+                ),
               ),
             ),
           );
@@ -417,7 +417,7 @@ class _BucketListScreenState extends State<BucketListScreen>
                                 _bucketList[editIndex]['text'] = _wishController.text;
                               } else {
                                 final newId = _bucketList.isEmpty ? 1 : _bucketList.map((w) => w['id'] as int).reduce((a, b) => a > b ? a : b) + 1;
-                                _bucketList.add({'id': newId, 'text': _wishController.text, 'completed': false});
+                                _bucketList.add({'id': newId, 'text': _wishController.text, 'completed': false, 'isFavorite': false});
                               }
                             });
                             _wishController.clear();
@@ -518,5 +518,74 @@ class _BucketListScreenState extends State<BucketListScreen>
         ),
       ),
     );
+  }
+
+  void _shareEntireList() {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: AppColors.surface,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Share Bucket List',
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: Icon(Icons.public, color: AppColors.primary),
+                title: Text('Share Publicly', style: TextStyle(color: AppColors.textPrimary)),
+                subtitle: Text('Anyone can view', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Bucket list shared publicly')),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.people, color: AppColors.primary),
+                title: Text('Share with Friends', style: TextStyle(color: AppColors.textPrimary)),
+                subtitle: Text('Select specific friends', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Opening friend selection...')),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.link, color: AppColors.primary),
+                title: Text('Copy Link', style: TextStyle(color: AppColors.textPrimary)),
+                subtitle: Text('Share via any app', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Link copied to clipboard')),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _shareList() {
+    final completedCount = _bucketList.where((item) => item['completed']).length;
+    final totalCount = _bucketList.length;
+    final itemList = _bucketList.map((item) => '${item['completed'] ? '✓' : '○'} ${item['text']}').join('\n');
+    
+    final shareText = '''My Bucket List ($completedCount/$totalCount completed):
+
+$itemList
+
+Shared from DeathWish App''';
+    
+    Share.share(shareText, subject: 'My Bucket List');
   }
 }

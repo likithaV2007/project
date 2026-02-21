@@ -1,648 +1,368 @@
 import 'package:flutter/material.dart';
-import 'wish_screen.dart';
+import 'dart:async';
+import 'bucket_list_screen.dart';
+import 'death_wish_list_screen.dart';
 import 'profile_screen.dart';
+import 'shared_wishes_screen.dart';
+import 'goals_screen.dart';
+import 'todo_list_screen.dart';
 import '../utils/app_colors.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool showAppBar;
+  final Function(int)? onNavigate;
+  
+  const HomeScreen({super.key, this.showAppBar = true, this.onNavigate});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with TickerProviderStateMixin {
-  final List<Map<String, dynamic>> _publicBucketLists = [
+class _HomeScreenState extends State<HomeScreen> {
+  final PageController _pageController = PageController();
+  Timer? _timer;
+  int _currentPage = 0;
+  int _selectedIndex = 0;
+
+  final List<Map<String, String>> _carouselItems = [
     {
-      'name': 'John Doe',
-      'wishes': [
-        {'text': 'Travel to Japan', 'completed': false},
-        {'text': 'Learn guitar', 'completed': false},
-        {'text': 'Write a book', 'completed': true},
-      ],
-      'avatar': Icons.person,
-      'color': AppColors.success,
+      'title': 'Welcome to Death Wish',
+      'subtitle': 'Your ultimate wish management app',
+      'description': 'Create, track, and achieve your dreams'
     },
     {
-      'name': 'Jane Smith',
-      'wishes': [
-        {'text': 'Skydiving', 'completed': false},
-        {'text': 'Visit all continents', 'completed': false},
-        {'text': 'Start a charity', 'completed': true},
-      ],
-      'avatar': Icons.person_2,
-      'color': AppColors.info,
+      'title': 'Private & Secure',
+      'subtitle': 'Keep your wishes safe',
+      'description': 'Your personal goals are protected'
     },
     {
-      'name': 'Mike Johnson',
-      'wishes': [
-        {'text': 'Run a marathon', 'completed': false},
-        {'text': 'Learn cooking', 'completed': false},
-        {'text': 'Build a house', 'completed': false},
-      ],
-      'avatar': Icons.person_3,
-      'color': AppColors.warning,
+      'title': 'Share & Connect',
+      'subtitle': 'Connect with dreamers',
+      'description': 'Share wishes and inspire others'
     },
   ];
-
-  final List<Map<String, dynamic>> _notifications = [
-    {
-      'name': 'Sarah Wilson',
-      'message': 'wants to share their death wish list with you',
-      'time': '2 hours ago',
-      'type': 'death_wish_request',
-    },
-    {
-      'name': 'Alex Chen',
-      'message': 'completed a wish from their bucket list',
-      'time': '1 day ago',
-      'type': 'wish_completed',
-    },
-  ];
-
-  late AnimationController _listController;
-  late List<Animation<Offset>> _slideAnimations;
 
   @override
   void initState() {
     super.initState();
-    _listController = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    );
-    
-    _slideAnimations = List.generate(
-      _publicBucketLists.length,
-      (index) => Tween<Offset>(
-        begin: const Offset(1, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(
-        parent: _listController,
-        curve: Interval(
-          index * 0.2,
-          (index * 0.2) + 0.6,
-          curve: Curves.easeOutCubic,
-        ),
-      )),
-    );
-    
-    _listController.forward();
+    _startAutoScroll();
   }
 
   @override
   void dispose() {
-    _listController.dispose();
+    _timer?.cancel();
+    _pageController.dispose();
     super.dispose();
+  }
+
+  void _startAutoScroll() {
+    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (_currentPage < _carouselItems.length - 1) {
+        _currentPage++;
+      } else {
+        _currentPage = 0;
+      }
+      _pageController.animateToPage(
+        _currentPage,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(),
-              _buildWelcomeSection(),
-              Expanded(
-                child: _buildBucketListSection(),
-              ),
-            ],
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        centerTitle: true,
+        title: const Text(
+          'Dashboard',
+          style: TextStyle(
+            color: AppColors.primary, 
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
           ),
         ),
       ),
-      floatingActionButton: Container(
-        decoration: BoxDecoration(
-          gradient: AppColors.primaryGradient,
-          borderRadius: BorderRadius.circular(25),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withOpacity(0.3),
-              blurRadius: 15,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: FloatingActionButton.extended(
-          onPressed: () {
-            Navigator.push(
-              context,
-              PageRouteBuilder(
-                pageBuilder: (context, animation, secondaryAnimation) => const WishScreen(),
-                transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                  return SlideTransition(
-                    position: Tween<Offset>(
-                      begin: const Offset(0, 1),
-                      end: Offset.zero,
-                    ).animate(animation),
-                    child: child,
-                  );
-                },
-              ),
-            );
-          },
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          icon: const Icon(Icons.sentiment_satisfied, color: AppColors.textOnGradient, size: 24),
-          label: const Text(
-            'Add your wish',
-            style: TextStyle(
-              color: AppColors.textOnGradient,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(20.0),
-      child: Row(
-        children: [
-          Hero(
-            tag: 'logo',
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.favorite, color: AppColors.textOnGradient, size: 24),
-            ),
-          ),
-          const SizedBox(width: 15),
-          const Expanded(
-            child: Text(
-              'Death Wish',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textOnGradient,
-              ),
-            ),
-          ),
-          Stack(
-            children: [
-              IconButton(
-                onPressed: _showNotifications,
-                icon: const Icon(Icons.notifications, color: AppColors.textOnGradient),
-              ),
-              if (_notifications.isNotEmpty)
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      _notifications.length.toString(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) => const ProfileScreen(),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    return SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(1, 0),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    );
-                  },
-                ),
-              );
-            },
-            icon: const Icon(Icons.person, color: AppColors.textOnGradient),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWelcomeSection() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Discover Dreams',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textOnGradient,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Explore public bucket lists from our community',
-            style: TextStyle(
-              fontSize: 16,
-              color: AppColors.textOnGradient,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBucketListSection() {
-    return Padding(
-      padding: const EdgeInsets.all(20.0),
-      child: ListView.builder(
-        itemCount: _publicBucketLists.length,
-        itemBuilder: (context, index) {
-          final bucketList = _publicBucketLists[index];
-          return SlideTransition(
-            position: _slideAnimations[index],
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                gradient: AppColors.surfaceGradient,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => _showBucketListDetails(bucketList),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: bucketList['color'],
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            bucketList['avatar'],
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                bucketList['name'],
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${bucketList['wishes'].where((w) => !w['completed']).length} active wishes',
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.textPrimary.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_forward_ios,
-                            color: AppColors.textSecondary,
-                            size: 16,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showNotifications() {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: AppColors.surfaceGradient,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.notifications, color: AppColors.primary),
-                  SizedBox(width: 8),
-                  Text(
-                    'Notifications',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              ..._notifications.map((notification) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.textPrimary.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 16,
-                          backgroundColor: AppColors.primary,
-                          child: Text(
-                            notification['name'][0],
-                            style: const TextStyle(
-                              color: AppColors.textOnGradient,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Column(
+              children: [
+                SizedBox(
+                  height: 120,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: _carouselItems.length,
+                    onPageChanged: (index) => setState(() => _currentPage = index),
+                    itemBuilder: (context, index) {
+                      final item = _carouselItems[index];
+                      return Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withOpacity(0.3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 6),
                             ),
-                          ),
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Row(
                             children: [
-                              RichText(
-                                text: TextSpan(
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    TextSpan(
-                                      text: notification['name'],
+                                    Text(
+                                      item['title']!,
                                       style: const TextStyle(
-                                        color: AppColors.textPrimary,
+                                        color: Colors.white,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    TextSpan(
-                                      text: ' ${notification['message']}',
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item['subtitle']!,
                                       style: const TextStyle(
-                                        color: AppColors.textPrimary,
+                                        color: Colors.grey,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item['description']!,
+                                      style: const TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 10,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                notification['time'],
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                ),
+                              Image.asset(
+                                'assets/images/logo.png.png',
+                                width: 80,
+                                height: 80,
+                              
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    if (notification['type'] == 'death_wish_request')...[
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.success,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _notifications.remove(notification);
-                                  });
-                                  Navigator.pop(context);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Access granted!')),
-                                  );
-                                },
-                                child: const Text(
-                                  'Accept',
-                                  style: TextStyle(color: AppColors.textOnGradient),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.error,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _notifications.remove(notification);
-                                  });
-                                  Navigator.pop(context);
-                                },
-                                child: const Text(
-                                  'Decline',
-                                  style: TextStyle(color: AppColors.textOnGradient),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              )),
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Close',
-                    style: TextStyle(color: AppColors.textOnGradient),
+                      );
+                    },
                   ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(
+                    _carouselItems.length,
+                    (index) => Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _currentPage == index 
+                            ? AppColors.primary 
+                            : AppColors.primary.withOpacity(0.3),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          SizedBox(height: 20,),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: 1.1,
+              children: [
+                _buildWishCard(
+                  'Death Wish',
+                  'Private & Secure',
+                  '5',
+                   AppColors.primary,
+                  'assets/images/logo.png.png',
+                  () => widget.onNavigate?.call(1),
+                ),
+                _buildWishCard(
+                  'Bucket List',
+                  'Public & Shareable',
+                  '7',
+                  AppColors.primary,
+                  'assets/images/bucket_list.png.png',
+                  () => widget.onNavigate?.call(2),
+                ),
+                _buildWishCard(
+                  'Goals',
+                  'Achievements',
+                  '3',
+                  AppColors.primary,
+                  'assets/images/goals.png.png',
+                  () => widget.onNavigate?.call(3),
+                ),
+                _buildWishCard(
+                  'Todo List',
+                  'Daily tasks',
+                  '8',
+                   AppColors.primary,
+                  'assets/images/todo_list.png.png',
+                  () => widget.onNavigate?.call(4),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Recent Activity',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {},
+                  child: const Text(
+                    'View All',
+                    style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildActivityItem('Completed "Visit Paris"', '2 hours ago'),
+            _buildActivityItem('Added new goal', '1 day ago'),
+            _buildActivityItem('Shared with Alex', '3 days ago'),
+          ],
         ),
       ),
     );
   }
 
-  void _showBucketListDetails(Map<String, dynamic> bucketList) {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: AppColors.surfaceGradient,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: bucketList['color'],
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      bucketList['avatar'],
-                      color: Colors.white,
-                      size: 20,
-                    ),
+  Widget _buildWishCard(String title, String subtitle, String count, Color color, String iconPath, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withOpacity(0.2),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Image.asset(
+                  iconPath,
+                  width: 50,
+                  height: 50,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(Icons.star, color: color, size: 32);
+                  },
+                ),
+                const Spacer(),
+                Text(
+                  count,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '${bucketList['name']}\'s Bucket List',
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+                const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
               ),
-              const SizedBox(height: 20),
-              ...bucketList['wishes'].where((wish) => !wish['completed']).map<Widget>((wish) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.textPrimary.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => _completeWish(bucketList, wish),
-                      child: Icon(
-                        Icons.check_circle_outline,
-                        color: bucketList['color'],
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        wish['text'],
-                        style: const TextStyle(color: AppColors.textPrimary),
-                      ),
-                    ),
-                  ],
-                ),
-              )),
-              const SizedBox(height: 16),
-              Text(
-                'Tap ✓ to mark as completed',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(
+                color: Colors.grey,
+                fontSize: 12,
               ),
-              const SizedBox(height: 20),
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [bucketList['color'], bucketList['color'].withOpacity(0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    'Close',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  void _completeWish(Map<String, dynamic> bucketList, Map<String, dynamic> wish) {
-    setState(() {
-      wish['completed'] = true;
-      _notifications.insert(0, {
-        'name': 'You',
-        'message': 'completed "${wish['text']}" from ${bucketList['name']}\'s bucket list',
-        'time': 'Just now',
-        'type': 'wish_completed_by_me',
-      });
-    });
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Completed "${wish['text']}"! ${bucketList['name']} will be notified.'),
-        backgroundColor: AppColors.success,
+  Widget _buildActivityItem(String title, String time) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          Text(
+            time,
+            style: const TextStyle(
+              color: Colors.grey,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

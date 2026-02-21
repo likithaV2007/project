@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Death Wish</title>
+    <script>
+        window.onload = function() {
+            // Include path check to only redirect for wish links
+            if (window.location.pathname.startsWith('/wish/')) {
+               var ua = navigator.userAgent.toLowerCase();
+               var isAndroid = ua.indexOf("android") > -1;
+               
+               if (isAndroid) {
+                   // Attempt to open Play Store if app is not installed (since App Link failed)
+                   // Use replace to avoid back button loop
+                   window.location.replace("market://details?id=com.example.deathwish");
+               }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify_content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+            text-align: center;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-width: 90%;
+            width: 400px;
+        }
+        h1 { color: #333; margin-bottom: 1rem; }
+        p { color: #666; margin-bottom: 2rem; }
+        .btn {
+            display: inline-block;
+            background-color: #00875f; /* Play Store Green */
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: #006042; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Death Wish App</h1>
+        <p>You need the Death Wish app to view this wish.</p>
+        <a href="https://play.google.com/store/apps/details?id=com.example.deathwish" class="btn">Get it on Google Play</a>
+    </div>
+</body>
+</html>

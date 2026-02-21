@@ -19,8 +19,14 @@ class GoogleAuthService {
   /// Auto login check
   static Future<bool> checkAutoLogin() async {
     try {
-      if (_auth.currentUser != null) {
-        _currentUser = _auth.currentUser;
+      // Use a timeout to prevent hanging
+      final user = await Future.any([
+        Future.value(_auth.currentUser),
+        Future.delayed(const Duration(milliseconds: 500), () => null),
+      ]);
+      
+      if (user != null) {
+        _currentUser = user;
         return true;
       }
       return false;
@@ -60,13 +66,16 @@ class GoogleAuthService {
         final UserCredential userCredential =
             await _auth.signInWithCredential(credential);
         _currentUser = userCredential.user;
-        return _currentUser != null;
+        
+        if (_currentUser != null) {
+          print('Sign-in successful: ${_currentUser!.email}');
+          return true;
+        }
+        return false;
       }
     } catch (e) {
       print('Google sign-in error: $e');
-      // Return true to bypass Google sign-in for development
-      _currentUser = _auth.currentUser;
-      return true;
+      return false;
     }
   }
 
